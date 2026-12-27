@@ -1,0 +1,6 @@
+{
+  "name": "CODETYPE",
+  "description": "The Art of Typing Code — a historical-paper coding typing trainer for mastering programming syntax, symbols, and speed across 11 languages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

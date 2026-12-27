@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  isSoundAudible,
+  normalizeVolume,
+  pickVariationIndex,
+  resolveSoundEvent,
+  SOUND_STYLE_OPTIONS,
+  type SoundPreferences,
+} from './soundConfig';
+
+const BASE_PREFS: SoundPreferences = {
+  soundEnabled: true,
+  soundVolume: 70,
+  soundStyle: 'typewriter',
+  specialKeySounds: true,
+  errorSoundEnabled: true,
+  completionSoundEnabled: true,
+};
+
+test('SOUND_STYLE_OPTIONS includes Classic Mechanical Typewriter as default first choice', () => {
+  assert.equal(SOUND_STYLE_OPTIONS.length, 4);
+  assert.equal(SOUND_STYLE_OPTIONS[0].id, 'typewriter');
+  assert.equal(SOUND_STYLE_OPTIONS[0].label, 'Classic Mechanical Typewriter');
+  assert.equal(SOUND_STYLE_OPTIONS[3].id, 'silent');
+});
+
+test('normalizeVolume clamps values cleanly between 0 and 1', () => {
+  assert.equal(normalizeVolume(0), 0);
+  assert.equal(normalizeVolume(50), 0.5);
+  assert.equal(normalizeVolume(100), 1);
+  assert.equal(normalizeVolume(-20), 0);
+  assert.equal(normalizeVolume(140), 1);
+  assert.equal(normalizeVolume(Number.NaN), 0);
+});
+
+test('isSoundAudible checks toggle, style, and volume together', () => {
+  assert.equal(isSoundAudible(BASE_PREFS), true);
+  assert.equal(isSoundAudible({ ...BASE_PREFS, soundEnabled: false }), false);
+  assert.equal(isSoundAudible({ ...BASE_PREFS, soundStyle: 'silent' }), false);
+  assert.equal(isSoundAudible({ ...BASE_PREFS, soundVolume: 0 }), false);
+});
+
+test('resolveSoundEvent respects special key, error, and completion toggles', () => {
+  assert.equal(resolveSoundEvent('key', BASE_PREFS), 'key');
+  assert.equal(resolveSoundEvent('space', BASE_PREFS), 'space');
+  assert.equal(resolveSoundEvent('enter', BASE_PREFS), 'enter');
+  assert.equal(resolveSoundEvent('backspace', BASE_PREFS), 'backspace');
+  assert.equal(resolveSoundEvent('tab', BASE_PREFS), 'tab');
+  assert.equal(resolveSoundEvent('error', BASE_PREFS), 'error');
+  assert.equal(resolveSoundEvent('complete', BASE_PREFS), 'complete');
+
+  assert.equal(
+    resolveSoundEvent('space', { ...BASE_PREFS, specialKeySounds: false }),
+    'key'
+  );
+  assert.equal(
+    resolveSoundEvent('enter', { ...BASE_PREFS, specialKeySounds: false }),
+    'key'
+  );
+  assert.equal(
+    resolveSoundEvent('error', { ...BASE_PREFS, errorSoundEnabled: false }),
+    null
+  );
+  assert.equal(
+    resolveSoundEvent('complete', { ...BASE_PREFS, completionSoundEnabled: false }),
+    null
+  );
+  assert.equal(
+    resolveSoundEvent('key', { ...BASE_PREFS, soundStyle: 'silent' }),
+    null
+  );
+});
+
+test('pickVariationIndex never repeats previous index when count > 1', () => {
+  assert.equal(pickVariationIndex(1, 0, 0.5), 0);
+  assert.equal(pickVariationIndex(5, 2, 0.45), 3); // floor(2.25) === 2 -> shifts to 3
+  assert.equal(pickVariationIndex(5, 4, 0.99), 0); // wraps cleanly
+  assert.notEqual(pickVariationIndex(4, 1, 0.3), 1);
+});

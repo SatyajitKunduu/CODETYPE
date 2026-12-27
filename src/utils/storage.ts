@@ -1,0 +1,116 @@
+import type { StoredProgress, TypingSession, UserSettings } from '../types';
+
+const PROGRESS_KEY = 'codetype_progress_v1';
+const SETTINGS_KEY = 'codetype_settings_v1';
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  soundEnabled: true,
+  soundVolume: 70,
+  soundStyle: 'typewriter',
+  specialKeySounds: true,
+  errorSoundEnabled: true,
+  completionSoundEnabled: true,
+  caretBlink: true,
+  fontSize: 17,
+  testDuration: 60,
+  themeIntensity: 'warm',
+  showKeyboard: true,
+  strictMode: false,
+  highlightErrors: true,
+  autoScroll: true,
+};
+
+export const DEFAULT_PROGRESS: StoredProgress = {
+  sessions: [],
+  symbolStats: {},
+  customCodeDraft: `function fibonacci(n) {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n}\n\nconsole.log(fibonacci(8));`,
+};
+
+export function loadSettings(): UserSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    const parsed = JSON.parse(raw) as Partial<UserSettings>;
+    const validStyles = ['typewriter', 'mechanical', 'soft', 'silent'];
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      soundVolume:
+        typeof parsed.soundVolume === 'number'
+          ? Math.min(100, Math.max(0, Math.round(parsed.soundVolume)))
+          : DEFAULT_SETTINGS.soundVolume,
+      soundStyle:
+        typeof parsed.soundStyle === 'string' && validStyles.includes(parsed.soundStyle)
+          ? parsed.soundStyle
+          : DEFAULT_SETTINGS.soundStyle,
+      fontSize:
+        typeof parsed.fontSize === 'number'
+          ? Math.min(22, Math.max(14, parsed.fontSize))
+          : DEFAULT_SETTINGS.fontSize,
+    };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(settings: UserSettings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
+export function loadProgress(): StoredProgress {
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (!raw) return { ...DEFAULT_PROGRESS };
+    const parsed = JSON.parse(raw) as Partial<StoredProgress>;
+    return {
+      sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+      symbolStats: parsed.symbolStats && typeof parsed.symbolStats === 'object' ? parsed.symbolStats : {},
+      customCodeDraft:
+        typeof parsed.customCodeDraft === 'string' && parsed.customCodeDraft.trim().length > 0
+          ? parsed.customCodeDraft
+          : DEFAULT_PROGRESS.customCodeDraft,
+    };
+  } catch {
+    return { ...DEFAULT_PROGRESS };
+  }
+}
+
+export function saveProgress(progress: StoredProgress): void {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
+export function appendSession(progress: StoredProgress, session: TypingSession): StoredProgress {
+  const nextSymbolStats = { ...progress.symbolStats };
+  for (const [sym, data] of Object.entries(session.symbolBreakdown)) {
+    const existing = nextSymbolStats[sym] || { symbol: sym, attempts: 0, correct: 0 };
+    nextSymbolStats[sym] = {
+      symbol: sym,
+      attempts: existing.attempts + data.attempts,
+      correct: existing.correct + data.correct,
+    };
+  }
+
+  return {
+    ...progress,
+    sessions: [session, ...progress.sessions].slice(0, 200),
+    symbolStats: nextSymbolStats,
+  };
+}
+
+export function clearAllProgress(): StoredProgress {
+  const empty: StoredProgress = {
+    sessions: [],
+    symbolStats: {},
+    customCodeDraft: DEFAULT_PROGRESS.customCodeDraft,
+  };
+  saveProgress(empty);
+  return empty;
+}

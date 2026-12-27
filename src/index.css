@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-serif-body: "Lora", Georgia, "Palatino Linotype", serif;
+  --font-mono-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-parchment: var(--ct-bg);
+  --color-paper: var(--ct-paper);
+  --color-paper-alt: var(--ct-paper-alt);
+  --color-ink: var(--ct-ink);
+  --color-ink-muted: var(--ct-ink-muted);
+  --color-gold: var(--ct-gold);
+  --color-gold-deep: var(--ct-gold-deep);
+  --color-rule: var(--ct-border);
+  --color-success-ink: var(--ct-success);
+  --color-error-ink: var(--ct-error);
+}
+
+:root {
+  --ct-bg: #F3EBDD;
+  --ct-paper: #FFF9ED;
+  --ct-paper-alt: #EAE0CE;
+  --ct-ink: #29251F;
+  --ct-ink-muted: #716657;
+  --ct-gold: #B18A55;
+  --ct-gold-deep: #7D5E32;
+  --ct-border: #D8CBB6;
+  --ct-success: #547A55;
+  --ct-success-bg: rgba(84, 122, 85, 0.14);
+  --ct-error: #B64C40;
+  --ct-error-bg: rgba(182, 76, 64, 0.16);
+  --ct-grain-opacity: 0.045;
+  --ct-paper-shadow: 0 2px 10px rgba(41, 37, 31, 0.055), 0 1px 2px rgba(41, 37, 31, 0.04);
+}
+
+[data-theme-intensity="light"] {
+  --ct-bg: #FAF6EE;
+  --ct-paper: #FFFDF8;
+  --ct-paper-alt: #F1EAE0;
+  --ct-border: #E2D8C8;
+  --ct-grain-opacity: 0.022;
+}
+
+[data-theme-intensity="warm"] {
+  --ct-bg: #F3EBDD;
+  --ct-paper: #FFF9ED;
+  --ct-paper-alt: #EAE0CE;
+  --ct-border: #D8CBB6;
+  --ct-grain-opacity: 0.048;
+}
+
+[data-theme-intensity="deep"] {
+  --ct-bg: #E8DBC5;
+  --ct-paper: #F5ECDA;
+  --ct-paper-alt: #DFD0B5;
+  --ct-border: #C5B293;
+  --ct-ink: #211D18;
+  --ct-ink-muted: #5C5243;
+  --ct-grain-opacity: 0.075;
+}
+
+html,
+body {
+  background-color: var(--ct-bg);
+  color: var(--ct-ink);
+  font-family: var(--font-serif-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--ct-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+.font-display {
+  font-family: var(--font-serif-display);
+}
+
+.font-body {
+  font-family: var(--font-serif-body);
+}
+
+.font-code {
+  font-family: var(--font-mono-code);
+}
+
+.paper-sheet {
+  background-color: var(--ct-paper);
+  border: 1px solid var(--ct-border);
+  box-shadow: var(--ct-paper-shadow);
+}
+
+.paper-rule-double {
+  border-top: 1px solid var(--ct-border);
+  border-bottom: 1px solid var(--ct-border);
+  height: 5px;
+}
+
+.manuscript-ruled {
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(100% - 1px),
+    rgba(216, 203, 182, 0.38) calc(100% - 1px)
+  );
+  background-size: 100% 2.15rem;
+}
+
+@keyframes ct-caret-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.25;
+  }
+}
+
+.ct-caret-blink {
+  animation: ct-caret-blink 1.05s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-caret-blink {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars matching parchment theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--ct-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ct-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ct-gold);
+}
+
+/* Warm archival syntax highlighting */
+.syn-keyword {
+  color: #7B3E2E;
+  font-weight: 600;
+}
+.syn-string {
+  color: #4A6B4A;
+}
+.syn-comment {
+  color: #8C7F6D;
+  font-style: italic;
+}
+.syn-number {
+  color: #8A5E29;
+}
+.syn-type {
+  color: #2E5266;
+  font-weight: 500;
+}
+.syn-operator {
+  color: #6E5840;
+}
+.syn-function {
+  color: #514063;
+}
+.syn-tag {
+  color: #7B3E2E;
+  font-weight: 600;
+}
