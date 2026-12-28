@@ -10,6 +10,7 @@ interface ResultsViewProps {
   onTryAgain: () => void;
   onNextExercise: () => void;
   onBackToDashboard: () => void;
+  nextLabel?: string;
 }
 
 export const ResultsView: React.FC<ResultsViewProps> = ({
@@ -18,6 +19,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   onTryAgain,
   onNextExercise,
   onBackToDashboard,
+  nextLabel = 'Next Exercise',
 }) => {
   const rating = getPerformanceRating(session.wpm, session.accuracy);
 
@@ -274,7 +276,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             onClick={onNextExercise}
             className="inline-flex items-center gap-2 rounded-sm bg-ink px-6 py-2.5 text-sm font-semibold text-paper hover:bg-gold-deep cursor-pointer whitespace-nowrap shrink-0"
           >
-            Next Exercise
+            {nextLabel}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
           <button

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type {
   Exercise,
   LanguageId,
+  Lesson,
   PracticeMode,
   StoredProgress,
   TypingSession,
@@ -13,11 +14,13 @@ import {
   findNextExercise,
   getExercisesForLanguage,
 } from './data/exercises';
+import { getNextLessonFor, lessonToExercise } from './data/lessons';
 import {
   appendSession,
   clearAllProgress,
   loadProgress,
   loadSettings,
+  recordLessonCompletion,
   saveProgress,
   saveSettings,
 } from './utils/storage';
@@ -25,6 +28,7 @@ import { Navbar } from './components/Navbar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { DashboardView } from './components/DashboardView';
 import { LanguagesView } from './components/LanguagesView';
+import { LessonLibraryView } from './components/LessonLibraryView';
 import { PracticeView } from './components/PracticeView';
 import { UnlimitedPracticeView } from './components/UnlimitedPracticeView';
 import { SymbolsView } from './components/SymbolsView';
@@ -41,6 +45,7 @@ export default function App() {
     return py[0] ?? ALL_EXERCISES[0];
   });
   const [activeMode, setActiveMode] = useState<PracticeMode>('beginner');
+  const [libraryLanguage, setLibraryLanguage] = useState<LanguageId>('python');
   const [lastSession, setLastSession] = useState<TypingSession | null>(null);
 
   // Apply theme intensity token cleanly to documentElement
@@ -68,18 +73,21 @@ export default function App() {
   }, []);
 
   const handleSelectLanguage = useCallback((language: LanguageId) => {
-    const pool = getExercisesForLanguage(language);
-    if (pool.length > 0) {
-      setActiveExercise(pool[0]);
-      setActiveMode(
-        pool[0].difficulty === 'Beginner'
-          ? 'beginner'
-          : pool[0].difficulty === 'Intermediate'
-          ? 'intermediate'
-          : 'advanced'
-      );
-      setView('practice');
-    }
+    setLibraryLanguage(language);
+    setView('lessons');
+  }, []);
+
+  const handleOpenLesson = useCallback((lesson: Lesson) => {
+    setLibraryLanguage(lesson.language);
+    setActiveExercise(lessonToExercise(lesson));
+    setActiveMode(
+      lesson.difficulty === 'Beginner'
+        ? 'beginner'
+        : lesson.difficulty === 'Intermediate'
+        ? 'intermediate'
+        : 'advanced'
+    );
+    setView('practice');
   }, []);
 
   const handleSelectExercise = useCallback((exercise: Exercise, mode?: PracticeMode) => {
@@ -103,10 +111,30 @@ export default function App() {
   }, []);
 
   const handleCompleteSession = useCallback((session: TypingSession) => {
-    setProgress((prev) => appendSession(prev, session));
+    setProgress((prev) => {
+      const withSession = appendSession(prev, session);
+      return activeExercise.isLesson
+        ? recordLessonCompletion(withSession, session)
+        : withSession;
+    });
     setLastSession(session);
     setView('results');
-  }, []);
+  }, [activeExercise.isLesson]);
+
+  const handleNextAfterResults = useCallback(async () => {
+    if (
+      activeExercise.isLesson &&
+      activeExercise.language !== 'symbols' &&
+      activeExercise.language !== 'custom'
+    ) {
+      const next = await getNextLessonFor(activeExercise.language, activeExercise.id);
+      if (next) {
+        handleOpenLesson(next);
+        return;
+      }
+    }
+    handleSelectExercise(findNextExercise(activeExercise));
+  }, [activeExercise, handleOpenLesson, handleSelectExercise]);
 
   const handleUpdateCustomDraft = useCallback((code: string) => {
     setProgress((prev) => ({ ...prev, customCodeDraft: code }));
@@ -147,6 +175,16 @@ export default function App() {
           />
         )}
 
+        {view === 'lessons' && (
+          <LessonLibraryView
+            language={libraryLanguage}
+            progress={progress}
+            onChangeLanguage={setLibraryLanguage}
+            onOpenLesson={handleOpenLesson}
+            onBackToLanguages={() => setView('languages')}
+          />
+        )}
+
         {view === 'practice' && (
           <PracticeView
             exercise={activeExercise}
@@ -158,7 +196,7 @@ export default function App() {
             onSelectExercise={handleSelectExercise}
             onSelectLanguage={handleSelectLanguage}
             onCompleteSession={handleCompleteSession}
-            onBack={() => setView('languages')}
+            onBack={() => setView(activeExercise.isLesson ? 'lessons' : 'languages')}
           />
         )}
 
@@ -185,8 +223,11 @@ export default function App() {
             session={lastSession}
             previousSessions={progress.sessions}
             onTryAgain={() => setView('practice')}
-            onNextExercise={() => handleSelectExercise(findNextExercise(activeExercise))}
+            onNextExercise={() => {
+              void handleNextAfterResults();
+            }}
             onBackToDashboard={() => setView('dashboard')}
+            nextLabel={activeExercise.isLesson ? 'Next Lesson' : 'Next Exercise'}
           />
         )}
 

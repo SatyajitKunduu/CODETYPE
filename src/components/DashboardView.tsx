@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { LanguageId, StoredProgress, ViewId } from '../types';
 import { LANGUAGES, LANGUAGE_MAP } from '../data/languages';
-import { getExerciseCountByLanguage } from '../data/exercises';
+import { getCachedLessonCount, getTotalBaseLessonCount } from '../data/lessons';
 import {
   calculateStreak,
   formatDuration,
@@ -95,7 +95,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <section className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch">
         <div className="flex flex-col justify-center lg:col-span-6">
           <p className="text-xs font-medium tracking-[0.18em] text-ink-muted">
-            Archival Typing Monograph · Eleven Languages
+            Archival Typing Monograph · {getTotalBaseLessonCount().toLocaleString()}+ Lessons · Eleven Languages
           </p>
           <h1
             className="mt-4 font-display text-4xl font-semibold leading-[1.12] tracking-tight text-ink sm:text-5xl"
@@ -257,7 +257,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <tr className="border-b border-rule bg-paper-alt/50 text-xs text-ink-muted">
                   <th className="px-4 py-3 font-medium">Language</th>
                   <th className="px-4 py-3 font-medium">Level</th>
-                  <th className="px-4 py-3 font-medium text-right">Exercises</th>
+                  <th className="px-4 py-3 font-medium text-right">Lessons</th>
                   <th className="px-4 py-3 font-medium text-right">Best WPM</th>
                   <th className="px-4 py-3 font-medium text-right">Accuracy</th>
                 </tr>
@@ -281,7 +281,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </td>
                       <td className="px-4 py-3 text-ink-muted">{lang.difficulty}</td>
                       <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">
-                        {getExerciseCountByLanguage(lang.id)}
+                        {getCachedLessonCount(lang.id)}
                       </td>
                       <td className="px-4 py-3 text-right font-code text-ink tabular-nums">
                         {rec ? rec.bestWpm : '—'}

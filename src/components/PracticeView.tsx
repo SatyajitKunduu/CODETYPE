@@ -533,7 +533,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Languages
+            {exercise.isLesson ? `${languageDisplayName} Lessons` : 'Languages'}
           </button>
           <span className="text-rule" aria-hidden="true">|</span>
           <label className="sr-only" htmlFor="practice-lang-select">
@@ -633,7 +633,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           })}
         </div>
 
-        {languageExercises.length > 0 && (
+        {languageExercises.length > 0 && !exercise.isLesson && (
           <div className="flex items-center gap-2">
             <label className="text-xs text-ink-muted" htmlFor="exercise-select">
               Chapter:
@@ -654,6 +654,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               ))}
             </select>
           </div>
+        )}
+        {exercise.isLesson && (
+          <span className="text-xs text-ink-muted tabular-nums">
+            Lesson #{exercise.number}
+            {exercise.recommendedWpm ? ` · Target ${exercise.recommendedWpm} WPM` : ''}
+            {exercise.recommendedAccuracy ? ` · ${exercise.recommendedAccuracy}% acc` : ''}
+          </span>
         )}
       </div>
 
@@ -766,7 +773,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <p className="text-[11px] tracking-[0.14em] text-ink-muted">
-                Exercise {exercise.number} · {languageDisplayName} · {exercise.difficulty} · Est. {formatDuration(exercise.estimatedSeconds)}
+                {exercise.isLesson ? `Lesson ${exercise.number}` : `Exercise ${exercise.number}`} · {languageDisplayName} · {exercise.difficultyLabel ?? exercise.difficulty} · Est. {formatDuration(exercise.estimatedSeconds)}
               </p>
               <h1 className="mt-0.5 font-display text-xl font-semibold text-ink sm:text-2xl">
                 {exercise.title}

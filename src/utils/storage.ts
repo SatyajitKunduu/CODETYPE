@@ -1,7 +1,15 @@
-import type { StoredProgress, TypingSession, UserSettings } from '../types';
+import type {
+  LanguageId,
+  Lesson,
+  LessonCompletion,
+  StoredProgress,
+  TypingSession,
+  UserSettings,
+} from '../types';
 
 const PROGRESS_KEY = 'codetype_progress_v1';
 const SETTINGS_KEY = 'codetype_settings_v1';
+const EXTRA_LESSONS_KEY = 'codetype_extra_lessons_v1';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   soundEnabled: true,
@@ -24,6 +32,7 @@ export const DEFAULT_PROGRESS: StoredProgress = {
   sessions: [],
   symbolStats: {},
   customCodeDraft: `function fibonacci(n) {\n  if (n <= 1) return n;\n  return fibonacci(n - 1) + fibonacci(n - 2);\n}\n\nconsole.log(fibonacci(8));`,
+  completedLessons: {},
 };
 
 export function loadSettings(): UserSettings {
@@ -73,6 +82,10 @@ export function loadProgress(): StoredProgress {
         typeof parsed.customCodeDraft === 'string' && parsed.customCodeDraft.trim().length > 0
           ? parsed.customCodeDraft
           : DEFAULT_PROGRESS.customCodeDraft,
+      completedLessons:
+        parsed.completedLessons && typeof parsed.completedLessons === 'object'
+          ? parsed.completedLessons
+          : {},
     };
   } catch {
     return { ...DEFAULT_PROGRESS };
@@ -105,11 +118,49 @@ export function appendSession(progress: StoredProgress, session: TypingSession):
   };
 }
 
+export function recordLessonCompletion(
+  progress: StoredProgress,
+  session: TypingSession
+): StoredProgress {
+  if (session.language === 'symbols' || session.language === 'custom') {
+    return progress;
+  }
+  const existingMap: Record<string, LessonCompletion> = progress.completedLessons
+    ? { ...progress.completedLessons }
+    : {};
+  const prev = existingMap[session.exerciseId];
+  existingMap[session.exerciseId] = {
+    lessonId: session.exerciseId,
+    language: session.language,
+    completedAt: session.timestamp,
+    bestWpm: prev ? Math.max(prev.bestWpm, session.wpm) : session.wpm,
+    bestAccuracy: prev ? Math.max(prev.bestAccuracy, session.accuracy) : session.accuracy,
+    attempts: prev ? prev.attempts + 1 : 1,
+  };
+  return {
+    ...progress,
+    completedLessons: existingMap,
+  };
+}
+
+export function loadExtraLessonsForLanguage(language: LanguageId): Lesson[] {
+  try {
+    const raw = localStorage.getItem(EXTRA_LESSONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Lesson[];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((l) => l && l.language === language && typeof l.id === 'string');
+  } catch {
+    return [];
+  }
+}
+
 export function clearAllProgress(): StoredProgress {
   const empty: StoredProgress = {
     sessions: [],
     symbolStats: {},
     customCodeDraft: DEFAULT_PROGRESS.customCodeDraft,
+    completedLessons: {},
   };
   saveProgress(empty);
   return empty;

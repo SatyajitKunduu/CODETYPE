@@ -47,7 +47,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           {NAV_ITEMS.map((item) => {
             const isActive =
               activeView === item.id ||
-              (item.id === 'languages' && activeView === 'practice');
+              (item.id === 'languages' &&
+                (activeView === 'practice' || activeView === 'lessons'));
             return (
               <button
                 key={item.id}

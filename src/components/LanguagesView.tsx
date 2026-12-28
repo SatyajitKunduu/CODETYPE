@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import type { Difficulty, LanguageId, StoredProgress } from '../types';
 import { LANGUAGES } from '../data/languages';
-import { getExerciseCountByLanguage } from '../data/exercises';
+import { getCachedLessonCount, getTotalBaseLessonCount } from '../data/lessons';
 
 interface LanguagesViewProps {
   progress: StoredProgress;
@@ -35,6 +35,14 @@ export const LanguagesView: React.FC<LanguagesViewProps> = ({
     return map;
   }, [progress.sessions]);
 
+  const completedCounts = useMemo(() => {
+    const map: Partial<Record<LanguageId, number>> = {};
+    for (const entry of Object.values(progress.completedLessons ?? {})) {
+      map[entry.language] = (map[entry.language] ?? 0) + 1;
+    }
+    return map;
+  }, [progress.completedLessons]);
+
   const filteredLanguages = useMemo(() => {
     const q = query.trim().toLowerCase();
     return LANGUAGES.filter((lang) => {
@@ -52,14 +60,14 @@ export const LanguagesView: React.FC<LanguagesViewProps> = ({
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
       <div className="border-b border-rule pb-6">
         <p className="text-xs font-medium tracking-[0.16em] text-ink-muted">
-          Curriculum Index · {LANGUAGES.length} Languages
+          Curriculum Index · {LANGUAGES.length} Languages · {getTotalBaseLessonCount().toLocaleString()}+ Lessons
         </p>
         <h1 className="mt-2 font-display text-3xl font-semibold text-ink sm:text-4xl">
           Choose Your Language
         </h1>
         <p className="mt-3 max-w-2xl text-base text-ink-muted">
-          Each selection unlocks exercises written strictly in that language&apos;s
-          idioms, indentation, keywords, and punctuation.
+          Each language contains 100 structured, non-duplicate lessons organized from
+          Beginner foundations through Advanced systems syntax.
         </p>
 
         {/* Filter & Search controls */}
@@ -127,7 +135,9 @@ export const LanguagesView: React.FC<LanguagesViewProps> = ({
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {filteredLanguages.map((lang) => {
-            const count = getExerciseCountByLanguage(lang.id);
+            const count = getCachedLessonCount(lang.id);
+            const doneCount = completedCounts[lang.id] ?? 0;
+            const remaining = Math.max(0, count - doneCount);
             const bestWpm = bestWpmMap[lang.id];
             return (
               <article
@@ -138,8 +148,8 @@ export const LanguagesView: React.FC<LanguagesViewProps> = ({
                   <div className="flex h-12 w-12 items-center justify-center rounded-sm border border-rule bg-parchment font-code text-sm font-semibold text-ink shrink-0">
                     {lang.monogram}
                   </div>
-                  <span className="text-xs text-ink-muted tabular-nums">
-                    {lang.difficulty} · {count} drills
+                  <span className="text-xs text-ink-muted tabular-nums text-right">
+                    {count} lessons · {doneCount} done
                   </span>
                 </div>
 
@@ -150,8 +160,8 @@ export const LanguagesView: React.FC<LanguagesViewProps> = ({
                   {lang.tagline}
                 </p>
 
-                <p className="mt-4 text-xs text-ink-muted truncate">
-                  {lang.categories.slice(0, 4).join(' · ')}
+                <p className="mt-4 text-xs text-ink-muted truncate tabular-nums">
+                  {remaining} remaining · 4 chapters
                 </p>
 
                 <div className="mt-5 flex items-center justify-between border-t border-rule pt-4">
@@ -166,7 +176,7 @@ export const LanguagesView: React.FC<LanguagesViewProps> = ({
                     onClick={() => onSelectLanguage(lang.id)}
                     className="inline-flex items-center gap-1.5 rounded-sm bg-ink px-4 py-2 text-xs font-semibold text-paper transition-colors hover:bg-gold-deep cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    Practice {lang.name}
+                    Browse Lessons
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>

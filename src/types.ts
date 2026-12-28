@@ -26,6 +26,7 @@ export type PracticeMode =
 export type ViewId =
   | 'dashboard'
   | 'languages'
+  | 'lessons'
   | 'unlimited'
   | 'practice'
   | 'symbols'
@@ -51,6 +52,41 @@ export interface LanguageMeta {
   accentHue: string;
 }
 
+export type LessonDifficultyLabel =
+  | 'Beginner'
+  | 'Elementary to Intermediate'
+  | 'Intermediate to Advanced'
+  | 'Advanced';
+
+export interface Lesson {
+  id: string;
+  number: string;
+  numericOrder: number;
+  title: string;
+  language: LanguageId;
+  difficulty: Difficulty;
+  difficultyLabel: LessonDifficultyLabel;
+  chapter: number;
+  chapterTitle: string;
+  topic: string;
+  objective: string;
+  code: string;
+  estimatedSeconds: number;
+  recommendedWpm: number;
+  recommendedAccuracy: number;
+}
+
+export type LessonMeta = Omit<Lesson, 'code'>;
+
+export interface LessonCompletion {
+  lessonId: string;
+  language: LanguageId;
+  completedAt: string;
+  bestWpm: number;
+  bestAccuracy: number;
+  attempts: number;
+}
+
 export interface Exercise {
   id: string;
   number: string;
@@ -62,6 +98,14 @@ export interface Exercise {
   code: string;
   description: string;
   symbolCategory?: SymbolCategory;
+  topic?: string;
+  objective?: string;
+  recommendedWpm?: number;
+  recommendedAccuracy?: number;
+  difficultyLabel?: LessonDifficultyLabel;
+  chapter?: number;
+  chapterTitle?: string;
+  isLesson?: boolean;
 }
 
 export interface SymbolStat {
@@ -129,6 +173,7 @@ export interface StoredProgress {
   sessions: TypingSession[];
   symbolStats: Record<string, SymbolStat>;
   customCodeDraft: string;
+  completedLessons?: Record<string, LessonCompletion>;
 }
 
 export interface LiveMetrics {
