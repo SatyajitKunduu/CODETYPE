@@ -217,12 +217,16 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         totalKeystrokes: finalMetrics.totalKeystrokes,
         durationSeconds: Math.max(1, Math.round(safeElapsed)),
         wordsTyped: finalMetrics.wordsTyped,
+        totalCharsTyped: finalMetrics.totalKeystrokes,
+        codeLength: targetCode.length,
+        lineCount: lines.length,
+        difficultyLabel: exercise.difficultyLabel,
         symbolBreakdown: finalSymbols,
         timeline: snapshotTimeline,
       };
       onCompleteSession(session);
     },
-    [exercise, finished, mode, onCompleteSession, settings, targetCode]
+    [exercise, finished, lines.length, mode, onCompleteSession, settings, targetCode]
   );
 
   // Live timer & timeline sampling
@@ -293,7 +297,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   }, [lastKeyFeedback]);
 
   const processCharInput = useCallback(
-    (incoming: string, isTabInput = false) => {
+    (incoming: string, isTabInput = false, isShiftCombo = false) => {
       if (finished || customEditorOpen) return;
       if (typed.length >= targetCode.length) return;
 
@@ -341,6 +345,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             playSound('enter', settings);
           } else if (ch === ' ') {
             playSound('space', settings);
+          } else if (isShiftCombo) {
+            playSound('shift', settings);
           } else {
             playSound('key', settings);
           }
@@ -436,7 +442,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
     if (e.key.length === 1) {
       e.preventDefault();
-      processCharInput(e.key);
+      processCharInput(e.key, false, e.shiftKey);
     }
   };
 
@@ -567,7 +573,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 unlockAudio();
                 onUpdateSettings({
                   soundEnabled: true,
-                  soundStyle: settings.soundStyle === 'silent' ? 'typewriter' : settings.soundStyle,
+                  soundStyle: settings.soundStyle === 'silent' ? 'mechanical' : settings.soundStyle,
                   soundVolume: settings.soundVolume === 0 ? 70 : settings.soundVolume,
                 });
               } else {
@@ -658,6 +664,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         {exercise.isLesson && (
           <span className="text-xs text-ink-muted tabular-nums">
             Lesson #{exercise.number}
+            {` · ${lines.length} ${lines.length === 1 ? 'line' : 'lines'} · ${targetCode.length} chars`}
             {exercise.recommendedWpm ? ` · Target ${exercise.recommendedWpm} WPM` : ''}
             {exercise.recommendedAccuracy ? ` · ${exercise.recommendedAccuracy}% acc` : ''}
           </span>
@@ -813,7 +820,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         <div
           ref={codeContainerRef}
           onClick={() => inputRef.current?.focus()}
-          className="relative max-h-[260px] overflow-y-auto px-4 py-4 sm:px-6 cursor-text manuscript-ruled"
+          className="relative max-h-[340px] overflow-y-auto px-4 py-4 sm:px-6 cursor-text manuscript-ruled"
           style={{ fontSize: `${settings.fontSize}px`, lineHeight: '2.15rem' }}
         >
           {/* Hidden accessible typing capture input */}

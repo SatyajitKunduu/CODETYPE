@@ -66,9 +66,11 @@ export function buildLessons(language: LanguageId, tuples: readonly LessonTuple[
 
     const recommendedAccuracy = chapterIndex === 0 ? 94 : chapterIndex === 1 ? 95 : chapterIndex === 2 ? 96 : 97;
     const cleanCode = code.trimEnd();
+    const codeLength = cleanCode.length;
+    const lineCount = cleanCode.split('\n').length;
     const estimatedSeconds = Math.max(
-      18,
-      Math.round((cleanCode.length / 5) / (recommendedWpm / 60))
+      15,
+      Math.round((codeLength / 5) / (recommendedWpm / 60))
     );
 
     return {
@@ -84,6 +86,8 @@ export function buildLessons(language: LanguageId, tuples: readonly LessonTuple[
       topic,
       objective,
       code: cleanCode,
+      codeLength,
+      lineCount,
       estimatedSeconds,
       recommendedWpm,
       recommendedAccuracy,

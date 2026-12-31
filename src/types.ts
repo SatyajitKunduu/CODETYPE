@@ -71,6 +71,8 @@ export interface Lesson {
   topic: string;
   objective: string;
   code: string;
+  codeLength?: number;
+  lineCount?: number;
   estimatedSeconds: number;
   recommendedWpm: number;
   recommendedAccuracy: number;
@@ -85,6 +87,15 @@ export interface LessonCompletion {
   bestWpm: number;
   bestAccuracy: number;
   attempts: number;
+  difficulty?: Difficulty;
+  difficultyLabel?: LessonDifficultyLabel;
+  codeLength?: number;
+  lineCount?: number;
+  totalCharsTyped?: number;
+  lastWpm?: number;
+  lastAccuracy?: number;
+  lastMistakes?: number;
+  lastDurationSeconds?: number;
 }
 
 export interface Exercise {
@@ -105,6 +116,8 @@ export interface Exercise {
   difficultyLabel?: LessonDifficultyLabel;
   chapter?: number;
   chapterTitle?: string;
+  codeLength?: number;
+  lineCount?: number;
   isLesson?: boolean;
 }
 
@@ -135,13 +148,16 @@ export interface TypingSession {
   snippetsCompleted?: number;
   highestWpm?: number;
   totalCharsTyped?: number;
+  codeLength?: number;
+  lineCount?: number;
+  difficultyLabel?: LessonDifficultyLabel;
   symbolBreakdown: Record<string, { attempts: number; correct: number }>;
   timeline: Array<{ sec: number; wpm: number; accuracy: number }>;
 }
 
 export type ThemeIntensity = 'light' | 'warm' | 'deep';
 
-export type SoundStyle = 'typewriter' | 'mechanical' | 'soft' | 'silent';
+export type SoundStyle = 'mechanical' | 'soft' | 'clicky' | 'silent';
 
 export type SoundEventKind =
   | 'key'
@@ -149,6 +165,7 @@ export type SoundEventKind =
   | 'enter'
   | 'backspace'
   | 'tab'
+  | 'shift'
   | 'error'
   | 'complete';
 

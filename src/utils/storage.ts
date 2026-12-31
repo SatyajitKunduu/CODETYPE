@@ -7,6 +7,8 @@ import type {
   UserSettings,
 } from '../types';
 
+import { DEFAULT_SOUND_STYLE, migrateSoundStyle } from './soundConfig';
+
 const PROGRESS_KEY = 'codetype_progress_v1';
 const SETTINGS_KEY = 'codetype_settings_v1';
 const EXTRA_LESSONS_KEY = 'codetype_extra_lessons_v1';
@@ -14,7 +16,7 @@ const EXTRA_LESSONS_KEY = 'codetype_extra_lessons_v1';
 export const DEFAULT_SETTINGS: UserSettings = {
   soundEnabled: true,
   soundVolume: 70,
-  soundStyle: 'typewriter',
+  soundStyle: DEFAULT_SOUND_STYLE,
   specialKeySounds: true,
   errorSoundEnabled: true,
   completionSoundEnabled: true,
@@ -40,7 +42,6 @@ export function loadSettings(): UserSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw) as Partial<UserSettings>;
-    const validStyles = ['typewriter', 'mechanical', 'soft', 'silent'];
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
@@ -48,10 +49,7 @@ export function loadSettings(): UserSettings {
         typeof parsed.soundVolume === 'number'
           ? Math.min(100, Math.max(0, Math.round(parsed.soundVolume)))
           : DEFAULT_SETTINGS.soundVolume,
-      soundStyle:
-        typeof parsed.soundStyle === 'string' && validStyles.includes(parsed.soundStyle)
-          ? parsed.soundStyle
-          : DEFAULT_SETTINGS.soundStyle,
+      soundStyle: migrateSoundStyle(parsed.soundStyle),
       fontSize:
         typeof parsed.fontSize === 'number'
           ? Math.min(22, Math.max(14, parsed.fontSize))
@@ -136,6 +134,15 @@ export function recordLessonCompletion(
     bestWpm: prev ? Math.max(prev.bestWpm, session.wpm) : session.wpm,
     bestAccuracy: prev ? Math.max(prev.bestAccuracy, session.accuracy) : session.accuracy,
     attempts: prev ? prev.attempts + 1 : 1,
+    difficulty: session.difficulty,
+    difficultyLabel: session.difficultyLabel,
+    codeLength: session.codeLength ?? session.correctChars + session.incorrectChars,
+    lineCount: session.lineCount,
+    totalCharsTyped: session.totalCharsTyped ?? session.totalKeystrokes,
+    lastWpm: session.wpm,
+    lastAccuracy: session.accuracy,
+    lastMistakes: session.errors,
+    lastDurationSeconds: session.durationSeconds,
   };
   return {
     ...progress,

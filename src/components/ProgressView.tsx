@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { StoredProgress } from '../types';
 import { LANGUAGES, LANGUAGE_MAP } from '../data/languages';
 import { calculateStreak, formatDuration, getLocalDateKey } from '../utils/typingEngine';
+import { computeDifficultyProgressionStats } from '../utils/lessonLibrary';
 
 interface ProgressViewProps {
   progress: StoredProgress;
@@ -104,6 +105,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         }))
         .sort((a, b) => a.accuracy - b.accuracy),
     [progress.symbolStats]
+  );
+
+  const difficultyProgression = useMemo(
+    () => computeDifficultyProgressionStats(progress.sessions, progress.completedLessons),
+    [progress.sessions, progress.completedLessons]
   );
 
   return (
@@ -295,6 +301,68 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </section>
       </div>
 
+      {/* Progression by Difficulty & Code Length */}
+      <section className="mt-10">
+        <div className="border-b border-rule pb-3">
+          <h2 className="font-display text-2xl font-semibold text-ink">
+            Progression by Difficulty &amp; Code Length
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            How speed, accuracy, mistakes, and volume evolve as code grows longer and more complex.
+          </p>
+        </div>
+        <div className="paper-sheet mt-4 overflow-x-auto rounded-sm">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-rule bg-paper-alt/50 text-xs text-ink-muted">
+                <th className="px-4 py-3 font-medium">Tier</th>
+                <th className="px-4 py-3 font-medium text-right">Completed</th>
+                <th className="px-4 py-3 font-medium text-right">Runs</th>
+                <th className="px-4 py-3 font-medium text-right">Avg Length</th>
+                <th className="px-4 py-3 font-medium text-right">Avg WPM</th>
+                <th className="px-4 py-3 font-medium text-right">Accuracy</th>
+                <th className="px-4 py-3 font-medium text-right">Avg Errors</th>
+                <th className="px-4 py-3 font-medium text-right">Chars Typed</th>
+                <th className="px-4 py-3 font-medium text-right">Avg Time</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-rule/70">
+              {difficultyProgression.map((row) => (
+                <tr key={row.tierKey}>
+                  <td className="px-4 py-3 font-medium text-ink whitespace-nowrap">
+                    {row.shortLabel}
+                  </td>
+                  <td className="px-4 py-3 text-right font-code text-success-ink tabular-nums">
+                    {row.completedLessons}
+                  </td>
+                  <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">
+                    {row.runs}
+                  </td>
+                  <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">
+                    {row.runs > 0 ? `${row.avgCodeLength} chars` : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-right font-code text-ink tabular-nums">
+                    {row.runs > 0 ? row.avgWpm : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">
+                    {row.runs > 0 ? `${row.avgAccuracy}%` : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">
+                    {row.runs > 0 ? row.avgMistakes : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">
+                    {row.runs > 0 ? row.totalCharsTyped : '—'}
+                  </td>
+                  <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">
+                    {row.runs > 0 ? formatDuration(row.avgDurationSeconds) : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {/* Full Session History */}
       {progress.sessions.length > 0 && (
         <section className="mt-10">
@@ -307,7 +375,8 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 <tr className="border-b border-rule bg-paper-alt/50 text-xs text-ink-muted">
                   <th className="px-4 py-3 font-medium">Exercise</th>
                   <th className="px-4 py-3 font-medium">Language</th>
-                  <th className="px-4 py-3 font-medium">Mode</th>
+                  <th className="px-4 py-3 font-medium">Difficulty</th>
+                  <th className="px-4 py-3 font-medium text-right">Length</th>
                   <th className="px-4 py-3 font-medium text-right">WPM</th>
                   <th className="px-4 py-3 font-medium text-right">Accuracy</th>
                   <th className="px-4 py-3 font-medium text-right">Errors</th>
@@ -325,7 +394,12 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                         ? 'Custom'
                         : LANGUAGE_MAP[s.language]?.name ?? s.language}
                     </td>
-                    <td className="px-4 py-3 capitalize text-ink-muted">{s.mode}</td>
+                    <td className="px-4 py-3 text-ink-muted whitespace-nowrap">
+                      {s.difficultyLabel ?? s.difficulty}
+                    </td>
+                    <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums whitespace-nowrap">
+                      {s.codeLength ?? s.correctChars + s.incorrectChars} chars
+                    </td>
                     <td className="px-4 py-3 text-right font-code text-ink tabular-nums">{s.wpm}</td>
                     <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">{s.accuracy}%</td>
                     <td className="px-4 py-3 text-right font-code text-ink-muted tabular-nums">{s.errors}</td>

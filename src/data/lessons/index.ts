@@ -152,6 +152,8 @@ export function lessonToExercise(lesson: Lesson): Exercise {
     estimatedSeconds: lesson.estimatedSeconds,
     description: lesson.objective,
     code: lesson.code,
+    codeLength: lesson.codeLength ?? lesson.code.length,
+    lineCount: lesson.lineCount ?? lesson.code.split('\n').length,
     isLesson: true,
   };
 }

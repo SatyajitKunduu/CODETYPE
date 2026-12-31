@@ -96,7 +96,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         <div className="border-b border-rule bg-paper-alt/40 px-6 py-5 text-center sm:px-10">
           <div className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.18em] text-success-ink">
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            Session Recorded · {langLabel} · {session.difficulty}
+            Session Recorded · {langLabel} · {session.difficultyLabel ?? session.difficulty}
           </div>
           <h1 className="mt-3 font-display text-3xl font-semibold text-ink sm:text-4xl">
             {rating.title}
@@ -147,6 +147,31 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <p className="text-xs text-ink-muted">Time Taken</p>
             <p className="mt-1 font-code text-2xl font-semibold text-ink tabular-nums">
               {formatDuration(session.durationSeconds)}
+            </p>
+          </div>
+        </div>
+
+        {/* Recorded Complexity & Volume Strip */}
+        <div className="grid grid-cols-1 divide-y divide-rule border-b border-rule bg-paper-alt/25 text-center sm:grid-cols-3 sm:divide-y-0 sm:divide-x">
+          <div className="px-5 py-3">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-muted">Difficulty</p>
+            <p className="mt-0.5 text-sm font-semibold text-ink">
+              {session.difficultyLabel ?? session.difficulty}
+            </p>
+          </div>
+          <div className="px-5 py-3">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-muted">Code Length</p>
+            <p className="mt-0.5 font-code text-sm font-semibold text-ink tabular-nums">
+              {session.codeLength ?? session.correctChars + session.incorrectChars} chars
+              {typeof session.lineCount === 'number'
+                ? ` · ${session.lineCount} ${session.lineCount === 1 ? 'line' : 'lines'}`
+                : ''}
+            </p>
+          </div>
+          <div className="px-5 py-3">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-ink-muted">Total Typed</p>
+            <p className="mt-0.5 font-code text-sm font-semibold text-ink tabular-nums">
+              {session.totalCharsTyped ?? session.totalKeystrokes} chars
             </p>
           </div>
         </div>

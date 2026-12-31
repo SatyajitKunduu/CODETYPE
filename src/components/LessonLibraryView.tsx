@@ -470,6 +470,14 @@ export const LessonLibraryView: React.FC<LessonLibraryViewProps> = ({
                               </p>
                               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted tabular-nums">
                                 <span>{lesson.difficultyLabel}</span>
+                                {typeof lesson.lineCount === 'number' && typeof lesson.codeLength === 'number' && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>
+                                      {lesson.lineCount} {lesson.lineCount === 1 ? 'line' : 'lines'} · {lesson.codeLength} chars
+                                    </span>
+                                  </>
+                                )}
                                 <span aria-hidden="true">·</span>
                                 <span>~{formatDuration(lesson.estimatedSeconds)}</span>
                                 <span aria-hidden="true">·</span>
@@ -481,6 +489,10 @@ export const LessonLibraryView: React.FC<LessonLibraryViewProps> = ({
                                     <span aria-hidden="true">·</span>
                                     <span className="font-medium text-success-ink">
                                       Best {completion.bestWpm} WPM ({completion.bestAccuracy}%)
+                                      {typeof completion.lastMistakes === 'number' &&
+                                        ` · ${completion.lastMistakes} err`}
+                                      {typeof completion.lastDurationSeconds === 'number' &&
+                                        ` · ${formatDuration(completion.lastDurationSeconds)}`}
                                     </span>
                                   </>
                                 )}

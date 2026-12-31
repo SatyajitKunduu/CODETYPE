@@ -6,26 +6,28 @@ export interface SoundStyleMeta {
   description: string;
 }
 
+export const DEFAULT_SOUND_STYLE: SoundStyle = 'mechanical';
+
 export const SOUND_STYLE_OPTIONS: SoundStyleMeta[] = [
   {
-    id: 'typewriter',
-    label: 'Classic Mechanical Typewriter',
-    description: 'Crisp metal strike, platen thump, and vintage carriage return bell.',
-  },
-  {
     id: 'mechanical',
-    label: 'Modern Mechanical Keyboard',
-    description: 'Tactile switch snap with deep PBT keycap thock and stabilized bars.',
+    label: 'Mechanical Keyboard',
+    description: 'Balanced tactile switch with crisp actuation, clean PBT body thock, and refined stabilizers.',
   },
   {
     id: 'soft',
-    label: 'Soft Keyboard',
-    description: 'Quiet, low-profile damped taps for calm late-night sessions.',
+    label: 'Soft Mechanical Keyboard',
+    description: 'Cushioned, factory-lubed linear taps with warm damped acoustics for quiet focus.',
+  },
+  {
+    id: 'clicky',
+    label: 'Clicky Mechanical Keyboard',
+    description: 'Snappy click-jacket switches with bright, articulate keypress feedback.',
   },
   {
     id: 'silent',
-    label: 'Silent',
-    description: 'Complete visual focus with all audio synthesis muted.',
+    label: 'Silent Mode',
+    description: 'Complete visual focus with all keyboard sound synthesis muted.',
   },
 ];
 
@@ -38,6 +40,14 @@ export type SoundPreferences = Pick<
   | 'errorSoundEnabled'
   | 'completionSoundEnabled'
 >;
+
+export function migrateSoundStyle(raw: unknown): SoundStyle {
+  if (raw === 'mechanical' || raw === 'soft' || raw === 'clicky' || raw === 'silent') {
+    return raw;
+  }
+  // Legacy 'typewriter' or unknown values migrate cleanly to the new Mechanical Keyboard default
+  return DEFAULT_SOUND_STYLE;
+}
 
 export function normalizeVolume(volumePercent: number): number {
   if (!Number.isFinite(volumePercent)) return 0;
@@ -69,7 +79,13 @@ export function resolveSoundEvent(
     return prefs.completionSoundEnabled ? 'complete' : null;
   }
 
-  if (kind === 'space' || kind === 'enter' || kind === 'backspace' || kind === 'tab') {
+  if (
+    kind === 'space' ||
+    kind === 'enter' ||
+    kind === 'backspace' ||
+    kind === 'tab' ||
+    kind === 'shift'
+  ) {
     return prefs.specialKeySounds ? kind : 'key';
   }
 

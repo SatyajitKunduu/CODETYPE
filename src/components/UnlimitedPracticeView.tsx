@@ -373,7 +373,7 @@ export const UnlimitedPracticeView: React.FC<UnlimitedPracticeViewProps> = ({
   );
 
   const processCharInput = useCallback(
-    (incoming: string, isTabInput = false) => {
+    (incoming: string, isTabInput = false, isShiftCombo = false) => {
       if (phase !== 'active' || finishedRef.current) return;
       if (Date.now() < swapLockUntilRef.current) return;
 
@@ -423,6 +423,8 @@ export const UnlimitedPracticeView: React.FC<UnlimitedPracticeViewProps> = ({
             playSound('enter', settings);
           } else if (ch === ' ') {
             playSound('space', settings);
+          } else if (isShiftCombo) {
+            playSound('shift', settings);
           } else {
             playSound('key', settings);
           }
@@ -489,7 +491,7 @@ export const UnlimitedPracticeView: React.FC<UnlimitedPracticeViewProps> = ({
 
     if (e.key.length === 1) {
       e.preventDefault();
-      processCharInput(e.key);
+      processCharInput(e.key, false, e.shiftKey);
     }
   };
 
@@ -753,7 +755,7 @@ export const UnlimitedPracticeView: React.FC<UnlimitedPracticeViewProps> = ({
               if (nextEnabled) unlockAudio();
               onUpdateSettings({
                 soundEnabled: nextEnabled,
-                soundStyle: nextEnabled && settings.soundStyle === 'silent' ? 'typewriter' : settings.soundStyle,
+                soundStyle: nextEnabled && settings.soundStyle === 'silent' ? 'mechanical' : settings.soundStyle,
                 soundVolume: nextEnabled && settings.soundVolume === 0 ? 70 : settings.soundVolume,
               });
             }}

@@ -64,8 +64,9 @@ const ToggleRow: React.FC<ToggleRowProps> = ({
 
 const PREVIEW_EVENTS: Array<{ id: SoundEventKind; label: string }> = [
   { id: 'key', label: 'Keypress' },
-  { id: 'space', label: 'Space' },
-  { id: 'enter', label: 'Enter Return' },
+  { id: 'shift', label: 'Shift + Key' },
+  { id: 'space', label: 'Spacebar' },
+  { id: 'enter', label: 'Enter' },
   { id: 'backspace', label: 'Backspace' },
   { id: 'tab', label: 'Tab' },
   { id: 'error', label: 'Error' },
@@ -86,7 +87,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const previewPrefs = {
       ...settings,
       soundEnabled: true,
-      soundStyle: styleOverride ?? (settings.soundStyle === 'silent' ? 'typewriter' : settings.soundStyle),
+      soundStyle:
+        styleOverride ??
+        (settings.soundStyle === 'silent' ? 'mechanical' : settings.soundStyle),
       soundVolume: settings.soundVolume === 0 ? 70 : settings.soundVolume,
       specialKeySounds: true,
       errorSoundEnabled: true,
@@ -128,7 +131,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               Sound Settings
             </h2>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Low-latency Web Audio synthesis · Respects browser autoplay rules
+              Preloaded mechanical switch audio · Zero-latency playback · Respects autoplay rules
             </p>
           </div>
           <span className="font-code text-xs text-gold-deep tabular-nums">
@@ -140,13 +143,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <ToggleRow
             id="setting-sound"
             label="Typing Sound"
-            description="Play tactile mechanical audio feedback on every valid keypress."
+            description="Play crisp, low-latency mechanical keyboard feedback on every keypress."
             checked={settings.soundEnabled && settings.soundStyle !== 'silent'}
             onChange={(enabled) => {
               if (enabled) unlockAudio();
               onUpdateSettings({
                 soundEnabled: enabled,
-                soundStyle: enabled && settings.soundStyle === 'silent' ? 'typewriter' : settings.soundStyle,
+                soundStyle:
+                  enabled && settings.soundStyle === 'silent'
+                    ? 'mechanical'
+                    : settings.soundStyle,
               });
             }}
           />
@@ -186,7 +192,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="py-4">
             <p className="text-sm font-medium text-ink">Sound Style</p>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Choose the acoustic instrument for your writing desk. Defaults to Classic Mechanical Typewriter.
+              Choose your mechanical keyboard profile. Defaults to Mechanical Keyboard.
             </p>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Sound style">
               {SOUND_STYLE_OPTIONS.map((option) => {
@@ -194,23 +200,46 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   settings.soundStyle === option.id &&
                   (option.id === 'silent' || settings.soundEnabled);
                 return (
-                  <button
+                  <div
                     key={option.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => handleSelectStyle(option.id)}
-                    className={`rounded-sm border p-3.5 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-deep ${
+                    className={`rounded-sm border p-3.5 transition-colors flex flex-col justify-between gap-2.5 ${
                       selected
                         ? 'border-gold-deep bg-gold/15'
                         : 'border-rule bg-parchment/50 hover:border-gold'
                     }`}
                   >
-                    <p className="text-sm font-semibold text-ink">{option.label}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                      {option.description}
-                    </p>
-                  </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => handleSelectStyle(option.id)}
+                      className="text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-deep"
+                    >
+                      <p className="text-sm font-semibold text-ink">{option.label}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                        {option.description}
+                      </p>
+                    </button>
+                    {option.id !== 'silent' && (
+                      <div className="flex items-center justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            unlockAudio();
+                            handlePreview('key', option.id);
+                            window.setTimeout(() => handlePreview('shift', option.id), 110);
+                            window.setTimeout(() => handlePreview('space', option.id), 230);
+                            window.setTimeout(() => handlePreview('enter', option.id), 360);
+                          }}
+                          aria-label={`Preview ${option.label}`}
+                          className="inline-flex items-center gap-1 rounded-sm border border-rule bg-paper px-2.5 py-1 text-[11px] font-medium text-ink hover:border-gold-deep cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <Volume2 className="h-3 w-3 text-gold-deep" aria-hidden="true" />
+                          Preview
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -219,7 +248,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <ToggleRow
             id="setting-special-keys"
             label="Special Key Sounds"
-            description="Distinct sounds for Space, Enter carriage return bell, Backspace, and Tab."
+            description="Distinct acoustic feedback for Spacebar, Enter, Backspace, Tab, and Shift combinations."
             checked={settings.specialKeySounds}
             disabled={!audible}
             onChange={(specialKeySounds) => onUpdateSettings({ specialKeySounds })}
@@ -227,7 +256,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <ToggleRow
             id="setting-error-sound"
             label="Error Sound"
-            description="Soft muted wood-knock cue when pressing an incorrect key."
+            description="Soft muted double-thump cue when pressing an incorrect key."
             checked={settings.errorSoundEnabled}
             disabled={!audible}
             onChange={(errorSoundEnabled) => onUpdateSettings({ errorSoundEnabled })}
@@ -235,7 +264,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <ToggleRow
             id="setting-complete-sound"
             label="Completion Sound"
-            description="Warm desk-bell chime chord when finishing a coding exercise."
+            description="Refined acoustic chime chord when completing a coding exercise."
             checked={settings.completionSoundEnabled}
             disabled={!audible}
             onChange={(completionSoundEnabled) => onUpdateSettings({ completionSoundEnabled })}
@@ -245,7 +274,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="pt-4">
             <div className="flex items-center gap-2 text-xs text-ink-muted mb-2.5">
               <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Preview sounds using current style ({settings.soundStyle === 'silent' ? 'Classic preview' : SOUND_STYLE_OPTIONS.find((o) => o.id === settings.soundStyle)?.label})</span>
+              <span>
+                Test individual keys ({settings.soundStyle === 'silent' ? 'Mechanical Keyboard preview' : SOUND_STYLE_OPTIONS.find((o) => o.id === settings.soundStyle)?.label})
+              </span>
             </div>
             <div className="flex flex-wrap gap-2">
               {PREVIEW_EVENTS.map((item) => (
